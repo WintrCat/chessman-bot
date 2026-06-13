@@ -7,11 +7,15 @@
 		"register": "pnpm build && node dist/register.js"
 	},
 	"dependencies": {
+		"@lichess/api": "^0.1.1",
+		"@napi-rs/canvas": "^1.0.0",
+		"chessops": "^0.15.0",
 		"discord.js": "^14.26.4",
 		"dotenv": "^17.4.2",
 		"es-toolkit": "^1.47.0",
 		"http-status-codes": "^2.3.0",
-		"mongoose": "^9.7.0"
+		"mongoose": "^9.7.0",
+		"wintrchess": "^1.2.11"
 	},
 	"devDependencies": {
 		"@types/node": "^25.9.2",

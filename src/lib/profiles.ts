@@ -1,3 +1,5 @@
+import { Lichess } from "@lichess/api";
+import { PerfType } from "@lichess/api/schemas";
 import { StatusCodes } from "http-status-codes";
 import { RatedProfile } from "../types/RatedProfile";
 import Profiles from "../models/Profiles";
@@ -9,7 +11,7 @@ const eligibleChessComTimeControls = [
     "chess_daily"
 ];
 
-const eligibleLichessTimeControls = [
+const eligibleLichessTimeControls: PerfType[] = [
     "bullet",
     "blitz",
     "rapid",
@@ -44,19 +46,16 @@ export async function getChessComProfile(username: string) {
 
 /** Returns a Lichess profile or an HTTP status code on error. */
 export async function getLichessProfile(username: string) {
-    const response = await fetch(
-        `https://lichess.org/api/user/${username}`
-    );
-    if (!response.ok) return response.status;
+    const { data: user, response } = await new Lichess({ token: null })
+        .apiUser({ username });
 
-    const user = await response.json();
-    if (!("profile" in user) || !("perfs" in user))
-        return StatusCodes.NOT_FOUND;
+    if (!response.ok) return response.status;
+    if (!user.profile || !user.perfs) return StatusCodes.NOT_FOUND;
     
     return {
         location: String(user.profile.location),
         rating: Math.max(...eligibleLichessTimeControls.map(
-            con => Number(user.perfs[con]?.rating) || 0
+            con => Number(user.perfs?.[con]?.rating) || 0
         ))
     };
 }
