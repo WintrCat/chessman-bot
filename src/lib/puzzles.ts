@@ -1,5 +1,5 @@
 import { Lichess } from "@lichess/api";
-import { Chess, COLORS, parseUci, ROLE_CHARS, roleToChar } from "chessops";
+import { Chess, COLORS, makeSquare, parseUci, ROLE_CHARS, roleToChar } from "chessops";
 import { parsePgn } from "chessops/pgn";
 import { makeFen } from "chessops/fen";
 import { makeSanAndPlay, parseSan } from "chessops/san";
@@ -58,18 +58,50 @@ export async function getRandomPuzzle(
 export async function getPositionImage(fen: string) {
     const { board, turn } = chessFromFen(fen);
 
-    const canvas = createCanvas(1024, 1024);
-    const ctx = canvas.getContext("2d");
+    // square width
+    const sw = 128;
 
+    const canvas = createCanvas(sw * 8, sw * 8);
+    const ctx = canvas.getContext("2d");
+    ctx.font = "30px Arial";
+
+    const colour = (index: number) => (
+        index % 2 == 0 ? "#f0d9b5" : "#b58863"
+    );
+
+    // Draw squares and co-ordinates
     for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
-            ctx.fillStyle = (x + y) % 2 == 0
-                ? "#f0d9b5" : "#b58863";
+            ctx.fillStyle = colour(x + y);
+            ctx.fillRect(x * sw, y * sw, sw, sw);
 
-            ctx.fillRect(x * 128, y * 128, 128, 128);
+            if (x == 0) {
+                ctx.fillStyle = colour(x + y + 1);
+                ctx.fillText(
+                    String(turn == "white" ? (8 - y) : (y + 1)),
+                    5,
+                    y * sw + 30
+                );
+            }
 
+            if (y == 7) {
+                ctx.fillStyle = colour(x + y + 1);
+                ctx.fillText(
+                    String.fromCharCode(turn == "white"
+                        ? (97 + x) : (104 - x)
+                    ),
+                    x * sw + 5,
+                    sw * 8 - 10
+                );
+            }
+        }
+    }
+
+    // Draw pieces
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
             const index = y * 8 + x;
-            const piece = board.get(turn == "white" ? 63 - index : index);
+            const piece = board.get(index);
             if (!piece) continue;
 
             const pieceImage = pieceImages[
@@ -78,7 +110,12 @@ export async function getPositionImage(fen: string) {
             ];
             if (!pieceImage) continue;
 
-            ctx.drawImage(pieceImage, x * 128, y * 128, 128, 128);
+            ctx.drawImage(pieceImage,
+                (turn == "white" ? x : (7 - x)) * sw,
+                (turn == "white" ? (7 - y) : y) * sw,
+                sw,
+                sw
+            );
         }
     }
 

@@ -34,11 +34,14 @@ export default {
             interaction.options.getString("difficulty") || undefined
         ) as PuzzleDifficulty | undefined;
 
-        const puzzle = await getRandomPuzzle(difficulty);
+        try {
+            const puzzle = await getRandomPuzzle(difficulty);
+            if (typeof puzzle == "number") throw new Error();
 
-        if (typeof puzzle == "number")
+            await interaction.reply(await getPuzzlePayload(puzzle));
+        } catch (err) {
+            console.error(err);
             return await errorResponse(interaction);
-
-        await interaction.reply(await getPuzzlePayload(puzzle));
+        }
     }
 };
