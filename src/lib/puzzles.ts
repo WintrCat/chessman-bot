@@ -1,9 +1,17 @@
 import { Lichess } from "@lichess/api";
 import { Chess, COLORS, parseUci, ROLE_CHARS, roleToChar } from "chessops";
 import { parsePgn } from "chessops/pgn";
-import { parseSan } from "chessops/san";
+import { makeFen } from "chessops/fen";
+import { makeSanAndPlay, parseSan } from "chessops/san";
 import { chessFromFen } from "wintrchess/utils";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+import {
+    AttachmentBuilder,
+    BaseMessageOptions,
+    EmbedBuilder
+} from "discord.js";
+import { capitalize } from "es-toolkit";
+import { Puzzle, PuzzleDifficulty } from "@/types/Puzzle";
 
 const pieceImages = Object.fromEntries(await Promise.all(
     COLORS.map(colour => ROLE_CHARS.map(async role => {
@@ -14,9 +22,11 @@ const pieceImages = Object.fromEntries(await Promise.all(
     })).flat()
 ));
 
-export async function getRandomPuzzle() {
+export async function getRandomPuzzle(
+    difficulty?: PuzzleDifficulty
+): Promise<Puzzle | number> {
     const { data, response } = await new Lichess({ token: null })
-        .apiPuzzleNext({});
+        .apiPuzzleNext({ difficulty });
     if (!response.ok) return response.status;
 
     const [ pgn ] = parsePgn(data.game.pgn);
@@ -73,4 +83,34 @@ export async function getPositionImage(fen: string) {
     }
 
     return canvas.encode("png");
+}
+
+export async function getPuzzlePayload(puzzle: Puzzle, title?: string) {
+    // Generate image for the puzzle position
+    const attachment = new AttachmentBuilder(
+        await getPositionImage(makeFen(puzzle.position.toSetup())),
+        { name: "puzzle.png" }
+    );
+    
+    // Convert solution Move objects into SANs
+    const sanBoard = puzzle.position.clone();
+    const solutionSans: string[] = [];
+    for (const move of puzzle.solution) {
+        solutionSans.push(makeSanAndPlay(sanBoard, move));
+    }
+
+    return {
+        embeds: [new EmbedBuilder()
+            .setColor("#47acff")
+            .setTitle(title || "Chess Puzzle")
+            .setURL(puzzle.url)
+            .setDescription(
+                "Can you solve this puzzle?"
+                + `\n\n**${capitalize(puzzle.position.turn)} to move.**`
+                + `\nSolution: ||${solutionSans.join(" ")}||`
+            )
+            .setImage("attachment://puzzle.png")
+        ],
+        files: [attachment]
+    } satisfies BaseMessageOptions;
 }
