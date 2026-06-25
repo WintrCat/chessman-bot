@@ -1,5 +1,5 @@
 import { Lichess } from "@lichess/api";
-import { Chess, COLORS, makeSquare, parseUci, ROLE_CHARS, roleToChar } from "chessops";
+import { Chess, COLORS, parseUci, ROLE_CHARS, roleToChar } from "chessops";
 import { parsePgn } from "chessops/pgn";
 import { makeFen } from "chessops/fen";
 import { makeSanAndPlay, parseSan } from "chessops/san";
